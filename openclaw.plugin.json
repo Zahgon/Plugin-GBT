@@ -1,0 +1,95 @@
+{
+  "id": "gbt-skill",
+  "name": "GBT Plugin",
+  "description": "Distill OpenClaw agent logs into a reusable experience tree with guided execution and idle self-evolution.",
+  "skills": ["./skills"],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "pythonExecutable": {
+        "type": "string",
+        "default": "python3"
+      },
+      "stateSubdir": {
+        "type": "string",
+        "default": "gbt-skill"
+      },
+      "cheaperModel": {
+        "type": "string",
+        "default": ""
+      },
+      "cheaperProvider": {
+        "type": "string"
+      },
+      "coverageThreshold": {
+        "type": "number",
+        "minimum": 0.3,
+        "maximum": 0.95,
+        "default": 0.6
+      },
+      "idleMinutes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 120,
+        "default": 10
+      },
+      "distillModel": {
+        "type": "string",
+        "default": ""
+      },
+      "enforceToolAllowlist": {
+        "type": "boolean",
+        "default": false
+      },
+      "selfEvolveReplayCommand": {
+        "type": "string",
+        "default": ""
+      },
+      "selfEvolveReplayCwd": {
+        "type": "string",
+        "default": ""
+      },
+      "selfEvolveReplayTimeoutSec": {
+        "type": "integer",
+        "minimum": 30,
+        "maximum": 3600,
+        "default": 300
+      }
+    }
+  },
+  "uiHints": {
+    "cheaperModel": {
+      "label": "Cheaper Executor Model",
+      "help": "Model used when a task is covered by the experience tree."
+    },
+    "cheaperProvider": {
+      "label": "Executor Provider",
+      "help": "Optional provider override for the cheaper executor model."
+    },
+    "coverageThreshold": {
+      "label": "Coverage Threshold",
+      "help": "Minimum confidence required before GBT switches into executor mode."
+    },
+    "idleMinutes": {
+      "label": "Idle Minutes",
+      "help": "How long OpenClaw must stay idle before GBT asks to start self-evolve."
+    },
+    "distillModel": {
+      "label": "Analysis Model Override",
+      "help": "Optional override for GBT's internal distillation and repair analysis. Leave empty to inherit the model from the current OpenClaw run when that model is directly usable by the bundled Python analysis engine."
+    },
+    "selfEvolveReplayCommand": {
+      "label": "Self-Evolve Replay Command",
+      "help": "Optional override command used to silently replay and verify a repair trajectory. Supports {request_path} and {state_dir} placeholders. When empty, GBT uses its built-in OpenClaw replay runner."
+    },
+    "selfEvolveReplayCwd": {
+      "label": "Replay Working Directory",
+      "help": "Optional working directory for the replay command."
+    },
+    "selfEvolveReplayTimeoutSec": {
+      "label": "Replay Timeout Seconds",
+      "help": "Maximum time to wait for a verified self-evolve replay attempt."
+    }
+  }
+}

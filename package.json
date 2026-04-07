@@ -1,0 +1,42 @@
+{
+  "name": "gbt-skill",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OpenClaw GBT plugin and Python engine",
+  "main": "dist/index.js",
+  "openclaw": {
+    "extensions": [
+      "./dist/index.js"
+    ]
+  },
+  "files": [
+    "README.md",
+    "dist",
+    "skills",
+    "gbt_skill/*.py",
+    "gbt_skill/*.mjs",
+    "openclaw.plugin.json",
+    "pytest.ini"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run test:ts && pytest -q",
+    "test:ts": "vitest run",
+    "test:py": "pytest -q",
+    "test:llm": "python3 -m gbt_skill.cli test-llm --state-dir ./.tmp-gbt --model gpt-5.4-mini"
+  },
+  "keywords": [
+    "openclaw",
+    "gbt",
+    "plugin"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@types/node": "^24.8.1",
+    "openclaw": "^2026.4.5",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,3 @@
+display_name: GBT
+short_description: Reusable experience tree and verified self-evolve for OpenClaw
+default_prompt: Distill completed OpenClaw runs into reusable GBT experience, guide covered tasks with the tree, and verify idle self-evolve repairs through replay.
