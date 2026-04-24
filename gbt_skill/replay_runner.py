@@ -25,7 +25,7 @@ def _truncate(text: str, limit: int = 1200) -> str:
 
 
 def _read_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    pass
 
 
 def _flatten_observation(event: dict[str, Any]) -> str:
@@ -61,28 +61,7 @@ def _summarize_original_events(events: list[dict[str, Any]], limit: int = 8) -> 
 
 
 def _render_attempt_events(events: list[dict[str, Any]], limit: int = 12) -> list[str]:
-    lines: list[str] = []
-    for index, event in enumerate(events[:limit], start=1):
-        tool_name = _safe_string(event.get("tool_name") or "unknown")
-        args = event.get("args") if isinstance(event.get("args"), dict) else {}
-        resource = ""
-        for key in ("path", "file_path", "url", "command", "cwd"):
-            value = args.get(key)
-            if isinstance(value, str) and value.strip():
-                resource = value.strip()
-                break
-        observation = _truncate(_flatten_observation(event), 180)
-        error = _safe_string(event.get("error"))
-        status = "error" if error else "ok"
-        line = f"{index}. tool={tool_name} status={status}"
-        if resource:
-            line += f" resource={resource}"
-        if observation:
-            line += f" observation={observation}"
-        if error:
-            line += f" error={_truncate(error, 160)}"
-        lines.append(line)
-    return lines
+    pass
 
 
 def build_initial_replay_prompt(request: dict[str, Any]) -> str:
@@ -135,54 +114,7 @@ def _verification_messages(
     request: dict[str, Any],
     attempt: dict[str, Any],
 ) -> list[dict[str, str]]:
-    event_lines = _render_attempt_events(
-        [item for item in attempt.get("events", []) if isinstance(item, dict)],
-        limit=14,
-    )
-    transcript_messages = attempt.get("transcript_messages") if isinstance(attempt.get("transcript_messages"), list) else []
-    transcript_lines: list[str] = []
-    for item in transcript_messages[:16]:
-        if not isinstance(item, dict):
-            continue
-        role = _safe_string(item.get("role") or "unknown")
-        prefix = role
-        if role == "toolResult":
-            tool_name = _safe_string(item.get("tool_name") or "unknown")
-            prefix = f"toolResult:{tool_name}"
-        text = _truncate(_safe_string(item.get("text")), 220)
-        if text:
-            transcript_lines.append(f"{prefix}: {text}")
-
-    user_message = "\n".join(
-        [
-            f"Task: {_safe_string(request.get('task'))}",
-            f"Original failure reason: {_safe_string(request.get('failure_reason') or 'unknown')}",
-            f"GBT diagnosis: {_safe_string(request.get('diagnosis') or 'none')}",
-            f"Attempt stop reason: {_safe_string(attempt.get('stop_reason') or 'unknown')}",
-            f"Attempt runtime model: {_safe_string(attempt.get('runtime_model') or 'unknown')}",
-            f"Attempt final text: {_safe_string(attempt.get('final_text') or '')}",
-            "",
-            "Tool evidence:",
-            *event_lines,
-            "",
-            "Transcript excerpts:",
-            *transcript_lines,
-            "",
-            "Return strict JSON with keys:",
-            '{"success": bool, "failure_reason": str, "blocking_step_index": int, "blocking_tool_name": str, "evidence": [str], "repair_prompt_addendum": str}',
-            "Mark success true only if the transcript shows the task was actually completed in the real environment, not merely claimed.",
-        ]
-    ).strip()
-    return [
-        {
-            "role": "system",
-            "content": "You verify silent OpenClaw replay attempts. Be strict and evidence-based. Return JSON only.",
-        },
-        {
-            "role": "user",
-            "content": user_message,
-        },
-    ]
+    pass
 
 
 def _heuristic_verification(request: dict[str, Any], attempt: dict[str, Any]) -> dict[str, Any]:
@@ -219,110 +151,13 @@ class ReplayRunner:
         self.job_id = _safe_string(request.get("job_id") or "gbt-replay")
 
     def run(self) -> dict[str, Any]:
-        max_attempts = max(1, int(self.request.get("max_attempts") or DEFAULT_MAX_ATTEMPTS))
-        analysis_model = _resolve_analysis_model(self.request.get("analysis_model") or self.request.get("model"))
-        prompt = build_initial_replay_prompt(self.request)
-        attempts: list[dict[str, Any]] = []
-
-        for attempt_index in range(1, max_attempts + 1):
-            attempt = self._run_openclaw_attempt(prompt, attempt_index)
-            verification = self._verify_attempt(attempt, analysis_model)
-            attempt["verification"] = verification
-            attempts.append(attempt)
-            if verification.get("success") is True:
-                return {
-                    "success": True,
-                    "task": _safe_string(self.request.get("task")),
-                    "runtime_model": _safe_string(attempt.get("runtime_model")),
-                    "events": attempt.get("events", []),
-                    "attempts": attempts,
-                    "session_id": _safe_string(attempt.get("session_id")),
-                    "session_key": _safe_string(attempt.get("session_key")),
-                    "transcript_path": _safe_string(attempt.get("transcript_path")),
-                    "final_text": _safe_string(attempt.get("final_text")),
-                }
-            if attempt_index >= max_attempts:
-                break
-            prompt = self._build_retry_prompt(prompt, attempt, verification)
-
-        last_attempt = attempts[-1] if attempts else {}
-        last_verification = last_attempt.get("verification") if isinstance(last_attempt.get("verification"), dict) else {}
-        return {
-            "success": False,
-            "task": _safe_string(self.request.get("task")),
-            "runtime_model": _safe_string(last_attempt.get("runtime_model")),
-            "events": last_attempt.get("events", []),
-            "attempts": attempts,
-            "session_id": _safe_string(last_attempt.get("session_id")),
-            "session_key": _safe_string(last_attempt.get("session_key")),
-            "transcript_path": _safe_string(last_attempt.get("transcript_path")),
-            "final_text": _safe_string(last_attempt.get("final_text")),
-            "failure_reason": _safe_string(last_verification.get("failure_reason"))
-            or _safe_string(last_attempt.get("failure_reason"))
-            or _safe_string(last_attempt.get("error"))
-            or "replay did not produce a verified repair",
-        }
+        pass
 
     def _run_openclaw_attempt(self, prompt: str, attempt_index: int) -> dict[str, Any]:
-        prompt_path = self._write_attempt_prompt(prompt, attempt_index)
-        script_path = Path(__file__).with_name("openclaw_replay_runner.mjs")
-        env = os.environ.copy()
-        if not env.get("OPENAI_API_KEY"):
-            env_key = self.client.api_key.strip()
-            if env_key:
-                env["OPENAI_API_KEY"] = env_key
-        proc = subprocess.run(
-            ["node", str(script_path), "--request", str(self.request_path), "--attempt", str(attempt_index), "--prompt-file", str(prompt_path)],
-            cwd=_safe_string(self.request.get("replay_workspace_dir") or self.request.get("replay_cwd")) or None,
-            capture_output=True,
-            text=True,
-            timeout=max(30, int(self.request.get("timeout_sec") or self.request.get("replay_timeout_sec") or 300)),
-            env=env,
-        )
-        if proc.returncode != 0:
-            message = proc.stderr.strip() or proc.stdout.strip() or "openclaw replay attempt failed"
-            return {
-                "attempt_index": attempt_index,
-                "completed_run": False,
-                "events": [],
-                "transcript_messages": [],
-                "error": message,
-                "failure_reason": message,
-                "final_text": "",
-                "runtime_model": "",
-                "session_id": "",
-                "session_key": "",
-                "stop_reason": "",
-                "transcript_path": "",
-            }
-        raw = json.loads(proc.stdout.strip() or "{}")
-        raw["attempt_index"] = attempt_index
-        return raw
+        pass
 
     def _verify_attempt(self, attempt: dict[str, Any], model: str) -> dict[str, Any]:
-        if not self.client.available or not model:
-            return _heuristic_verification(self.request, attempt)
-        try:
-            result = self.client.complete_json(
-                model=model,
-                messages=_verification_messages(self.request, attempt),
-            )
-        except Exception:
-            return _heuristic_verification(self.request, attempt)
-        verification = {
-            "success": bool(result.get("success")),
-            "failure_reason": _safe_string(result.get("failure_reason")),
-            "blocking_step_index": int(result.get("blocking_step_index") or 0),
-            "blocking_tool_name": _safe_string(result.get("blocking_tool_name")),
-            "evidence": [str(item) for item in result.get("evidence", [])[:6]] if isinstance(result.get("evidence"), list) else [],
-            "repair_prompt_addendum": _safe_string(result.get("repair_prompt_addendum")),
-        }
-        if verification["success"] is False and not verification["failure_reason"]:
-            heuristic = _heuristic_verification(self.request, attempt)
-            verification["failure_reason"] = heuristic["failure_reason"]
-            if not verification["repair_prompt_addendum"]:
-                verification["repair_prompt_addendum"] = heuristic["repair_prompt_addendum"]
-        return verification
+        pass
 
     def _build_retry_prompt(
         self,
@@ -330,49 +165,14 @@ class ReplayRunner:
         attempt: dict[str, Any],
         verification: dict[str, Any],
     ) -> str:
-        failure_reason = _safe_string(verification.get("failure_reason") or attempt.get("failure_reason") or attempt.get("error"))
-        blocking_tool = _safe_string(verification.get("blocking_tool_name"))
-        addendum = _safe_string(verification.get("repair_prompt_addendum"))
-        final_text = _safe_string(attempt.get("final_text"))
-        lines = [
-            current_prompt,
-            "",
-            "Previous replay attempt failed.",
-            f"Failure reason: {failure_reason or 'unknown'}",
-        ]
-        if blocking_tool:
-            lines.append(f"Likely blocking tool: {blocking_tool}")
-        if final_text:
-            lines.append(f"Previous final answer: {final_text}")
-        if addendum:
-            lines.append(f"Next debug focus: {addendum}")
-        lines.extend(
-            [
-                "This time, explicitly verify the previously blocked step before finishing.",
-                "If the earlier hypothesis was wrong, pivot based on the real tool evidence instead of repeating it.",
-            ]
-        )
-        return "\n".join(lines).strip()
+        pass
 
     def _write_attempt_prompt(self, prompt: str, attempt_index: int) -> Path:
-        directory = self.state_dir / "self_evolve" / "requests"
-        directory.mkdir(parents=True, exist_ok=True)
-        prompt_path = directory / f"{self.job_id}-attempt-{attempt_index}.prompt.txt"
-        prompt_path.write_text(prompt + "\n", encoding="utf-8")
-        return prompt_path
+        pass
 
 
 def main(argv: list[str] | None = None) -> int:
-    argv = argv if argv is not None else sys.argv[1:]
-    if not argv:
-        raise SystemExit("usage: python -m gbt_skill.replay_runner <request-path>")
-    request_path = Path(argv[0]).resolve()
-    request = _read_json(request_path)
-    request["request_path"] = str(request_path)
-    result = ReplayRunner(request).run()
-    sys.stdout.write(json.dumps(result, ensure_ascii=True))
-    sys.stdout.flush()
-    return 0
+    pass
 
 
 if __name__ == "__main__":

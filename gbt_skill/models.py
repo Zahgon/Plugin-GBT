@@ -5,13 +5,7 @@ from typing import Any
 
 
 def dataclass_to_dict(value: Any) -> Any:
-    if hasattr(value, "__dataclass_fields__"):
-        return asdict(value)
-    if isinstance(value, list):
-        return [dataclass_to_dict(item) for item in value]
-    if isinstance(value, dict):
-        return {key: dataclass_to_dict(item) for key, item in value.items()}
-    return value
+    pass
 
 
 @dataclass

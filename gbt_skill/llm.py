@@ -12,15 +12,7 @@ except Exception:  # pragma: no cover - import guard for environments without de
 
 
 def _load_default_api_key() -> str:
-    env_key = os.environ.get("OPENAI_API_KEY", "").strip()
-    if env_key:
-        return env_key
-    try:
-        from api_info import OPENAI_API_KEY  # type: ignore
-
-        return str(OPENAI_API_KEY).strip()
-    except Exception:
-        return ""
+    pass
 
 
 def resolve_analysis_model_name(raw: str | None) -> str:
@@ -42,16 +34,7 @@ class ModelClient:
 
     @property
     def available(self) -> bool:
-        return self._client is not None
+        pass
 
     def complete_json(self, *, model: str, messages: list[dict[str, str]], temperature: float = 0.0) -> dict[str, Any]:
-        if not self._client:
-            raise RuntimeError("OpenAI client is unavailable")
-        response = self._client.chat.completions.create(
-            model=model,
-            temperature=temperature,
-            response_format={"type": "json_object"},
-            messages=messages,
-        )
-        content = response.choices[0].message.content or "{}"
-        return json.loads(content)
+        pass
